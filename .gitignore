@@ -1,0 +1,30 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+auth.json
+
+# Backend - Symfony
+/backend/vendor/
+/backend/var/
+/backend/public/bundles/
+
+# Frontend - React
+node_modules/
+/frontend/dist/
+/frontend/coverage/
+
+# IDE
+.idea/
+.vscode/
+
+# System and temporary files
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+*.tmp
