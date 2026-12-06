@@ -1,5 +1,7 @@
+export type TicketStatus = 'open' | 'in_progress' | 'closed';
+
 export type Ticket = {
   id: number;
   title: string;
-  status: 'open' | 'closed';
+  status: TicketStatus;
 };

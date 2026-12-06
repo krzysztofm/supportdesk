@@ -1,44 +1,32 @@
+import type { Ticket, TicketStatus } from '../types/Ticket';
 
-import type { Ticket } from '../types/Ticket';
-
-export async function fetchTickets(
-  signal?: AbortSignal
-): Promise<Ticket[]> {
-  const response = await fetch('/api/tickets', { signal });
-
+async function readResponse<T>(response: Response, fallback: string): Promise<T> {
   if (!response.ok) {
-    throw new Error('Błąd pobierania zgłoszeń');
+    const body = await response.json().catch(() => null);
+    throw new Error(typeof body?.error === 'string' ? body.error : fallback);
   }
-
   return response.json();
 }
 
-export async function createTicket(
-  title: string
-): Promise<Ticket> {
+export async function fetchTickets(signal?: AbortSignal): Promise<Ticket[]> {
+  const response = await fetch('/api/tickets', { signal });
+  return readResponse<Ticket[]>(response, 'Błąd pobierania zgłoszeń');
+}
+
+export async function createTicket(title: string): Promise<Ticket> {
   const response = await fetch('/api/tickets', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title }),
   });
-
-  if (!response.ok) {
-    throw new Error('Błąd zapisu zgłoszenia');
-  }
-
-  return response.json();
+  return readResponse<Ticket>(response, 'Błąd zapisu zgłoszenia');
 }
 
-export async function closeTicket(
-  id: number
-): Promise<Ticket> {
-  const response = await fetch(`/api/tickets/${id}/close`, {
+export async function changeTicketStatus(id: number, status: TicketStatus): Promise<Ticket> {
+  const response = await fetch(`/api/tickets/${id}/status`, {
     method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
   });
-
-  if (!response.ok) {
-    throw new Error('Błąd zamykania zgłoszenia');
-  }
-
-  return response.json();
+  return readResponse<Ticket>(response, 'Błąd zmiany statusu zgłoszenia');
 }

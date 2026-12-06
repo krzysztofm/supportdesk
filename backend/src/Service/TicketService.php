@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Ticket;
+use App\Entity\TicketStatus;
 use App\Repository\TicketRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -29,7 +30,6 @@ final class TicketService
     {
         $ticket = new Ticket();
         $ticket->setTitle($title);
-        $ticket->setStatus('open');
 
         $this->em->persist($ticket);
         $this->em->flush();
@@ -37,9 +37,9 @@ final class TicketService
         return $ticket;
     }
 
-    public function close(Ticket $ticket): Ticket
+    public function changeStatus(Ticket $ticket, TicketStatus $status): Ticket
     {
-        $ticket->setStatus('closed');
+        $ticket->transitionTo($status);
         $this->em->flush();
 
         return $ticket;

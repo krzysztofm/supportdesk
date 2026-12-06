@@ -2,6 +2,8 @@
 
 namespace App\Service;
 
+use App\Entity\TicketStatus;
+
 final class TicketInput
 {
     public function parseObject(string $body): \stdClass
@@ -35,5 +37,17 @@ final class TicketInput
         }
 
         return $title;
+    }
+
+    public function status(\stdClass $data): TicketStatus
+    {
+        $value = $data->status ?? null;
+        $status = is_string($value) ? TicketStatus::tryFrom($value) : null;
+
+        if ($status === null) {
+            throw new \InvalidArgumentException('Nieprawidłowy status zgłoszenia');
+        }
+
+        return $status;
     }
 }

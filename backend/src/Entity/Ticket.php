@@ -16,8 +16,8 @@ class Ticket
     #[ORM\Column(length: 255)]
     private ?string $title = null;
 
-    #[ORM\Column(length: 20)]
-    private ?string $status = null;
+    #[ORM\Column(type: 'string', length: 20, enumType: TicketStatus::class)]
+    private TicketStatus $status = TicketStatus::Open;
 
     public function getId(): ?int
     {
@@ -35,13 +35,17 @@ class Ticket
         return $this;
     }
 
-    public function getStatus(): ?string
+    public function getStatus(): TicketStatus
     {
         return $this->status;
     }
 
-    public function setStatus(string $status): static
+    public function transitionTo(TicketStatus $status): static
     {
+        if (!$this->status->canTransitionTo($status)) {
+            throw new \DomainException('Niedozwolona zmiana statusu zgłoszenia');
+        }
+
         $this->status = $status;
         return $this;
     }

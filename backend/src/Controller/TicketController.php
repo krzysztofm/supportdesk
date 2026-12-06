@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Ticket;
+use App\Entity\TicketStatus;
 use App\Service\TicketService;
 use App\Service\TicketInput;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -50,7 +51,32 @@ final class TicketController
             return new JsonResponse(['error' => 'Nie znaleziono'], 404);
         }
 
-        $service->close($ticket);
+        $service->changeStatus($ticket, TicketStatus::Closed);
+
+        return new JsonResponse($this->toArray($ticket));
+    }
+
+    #[Route('/api/tickets/{id}/status', requirements: ['id' => '\d+'], methods: ['PATCH'])]
+    public function changeStatus(
+        int $id,
+        Request $request,
+        TicketService $service,
+        TicketInput $input,
+    ): JsonResponse {
+        $ticket = $service->find($id);
+
+        if (!$ticket) {
+            return new JsonResponse(['error' => 'Nie znaleziono'], 404);
+        }
+
+        try {
+            $status = $input->status($input->parseObject($request->getContent()));
+            $service->changeStatus($ticket, $status);
+        } catch (\InvalidArgumentException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], 400);
+        } catch (\DomainException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], 409);
+        }
 
         return new JsonResponse($this->toArray($ticket));
     }
@@ -60,7 +86,7 @@ final class TicketController
         return [
             'id' => $ticket->getId(),
             'title' => $ticket->getTitle(),
-            'status' => $ticket->getStatus(),
+            'status' => $ticket->getStatus()->value,
         ];
     }
 }

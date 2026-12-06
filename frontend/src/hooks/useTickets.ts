@@ -1,89 +1,70 @@
-import { useEffect, useState } from 'react';
-import type { Ticket } from '../types/Ticket';
-import {
-  fetchTickets,
-  createTicket,
-  closeTicket as closeTicketApi,
-} from '../api/tickets';
+import { useEffect, useRef, useState } from 'react';
+import type { Ticket, TicketStatus } from '../types/Ticket';
+import { fetchTickets, createTicket, changeTicketStatus } from '../api/tickets';
 
 export function useTickets() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const mutationPending = useRef(false);
+
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadTickets() {
       try {
         const data = await fetchTickets(controller.signal);
-        setTickets(data);
+        if (!controller.signal.aborted) setTickets(data);
       } catch {
-        if (!controller.signal.aborted) {
-          setError('Nie udało się pobrać zgłoszeń');
-        }
+        if (!controller.signal.aborted) setError('Nie udało się pobrać zgłoszeń');
       } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
 
     void loadTickets();
-
     return () => controller.abort();
   }, []);
 
+  async function changeStatus(id: number, status: TicketStatus): Promise<boolean> {
+    if (loading || mutationPending.current) return false;
+    mutationPending.current = true;
+    setUpdatingId(id);
+    setError('');
 
-  async function closeTicket(id: number) {
     try {
-      const updated = await closeTicketApi(id);
-
-      setTickets(prev =>
-        prev.map(ticket =>
-          ticket.id === id ? updated : ticket
-        )
-      );
-
-      setError('');
-    } catch {
-      setError('Nie udało się zamknąć zgłoszenia');
+      const updated = await changeTicketStatus(id, status);
+      setTickets(prev => prev.map(ticket => ticket.id === id ? updated : ticket));
+      return true;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Nie udało się zmienić statusu');
+      return false;
+    } finally {
+      mutationPending.current = false;
+      setUpdatingId(null);
     }
   }
 
-
-
-
-async function addTicket(title: string): Promise<boolean> {
-  if (!title.trim()) return false;
-
-  setSaving(true);
-
-  try {
-    const ticket = await createTicket(title.trim());
-
-    setTickets(prev => [ticket, ...prev]);
+  async function addTicket(title: string): Promise<boolean> {
+    if (loading || mutationPending.current || !title.trim()) return false;
+    mutationPending.current = true;
+    setSaving(true);
     setError('');
 
-    return true;
-  } catch {
-    setError('Nie udało się zapisać zgłoszenia');
-
-    return false;
-  } finally {
-    setSaving(false);
+    try {
+      const ticket = await createTicket(title.trim());
+      setTickets(prev => [ticket, ...prev]);
+      return true;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Nie udało się zapisać zgłoszenia');
+      return false;
+    } finally {
+      mutationPending.current = false;
+      setSaving(false);
+    }
   }
-}
 
-
-
-return {
-  tickets,
-  loading,
-  saving,
-  error,
-  addTicket,
-  closeTicket,
-};
+  return { tickets, loading, saving, updatingId, error, addTicket, changeStatus };
 }
