@@ -37,6 +37,14 @@ final class TicketService
         return $ticket;
     }
 
+    public function updateTitle(Ticket $ticket, string $title): Ticket
+    {
+        $ticket->setTitle($title);
+        $this->em->flush();
+
+        return $ticket;
+    }
+
     public function changeStatus(Ticket $ticket, TicketStatus $status): Ticket
     {
         $ticket->transitionTo($status);

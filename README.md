@@ -15,7 +15,7 @@ under active development.
 
 ## Current Features
 
-- List, create and close support tickets
+- List, create, edit, start, close and reopen support tickets
 - Persistent storage with MySQL
 - Doctrine database migrations
 - Reusable React components
@@ -23,7 +23,8 @@ under active development.
 - Dedicated API communication layer
 - Loading, saving and error states
 - Request cancellation using AbortController
-- Client-side input length validation
+- Client- and server-side input validation
+- Explicit ticket lifecycle transition rules
 
 ## Architecture
 
@@ -55,12 +56,24 @@ The included credentials are for local development only.
 |--------|----------|-------------|
 | GET | /api/tickets | List tickets |
 | POST | /api/tickets | Create a ticket |
-| PATCH | /api/tickets/{id}/close | Close a ticket |
+| PATCH | /api/tickets/{id}/close | Close a ticket (legacy endpoint) |
+| PATCH | /api/tickets/{id}/status | Change status (`open`, `in_progress`, `closed`) |
+| PATCH | /api/tickets/{id} | Update ticket title |
+
+JSON request bodies: `{ "title": "New title" }` for create/edit and
+`{ "status": "in_progress" }` for status changes. Invalid input returns
+400, missing tickets 404, and disallowed status transitions 409.
+A closed ticket must be reopened before starting work again.
+
+## Lightweight backend checks
+
+```bash
+docker compose exec app php tests/ticket_input.php
+docker compose exec app php tests/ticket_status.php
+```
 
 ## Roadmap
 
-- Server-side validation
-- Extended ticket management
 - Authentication and authorization
 - RabbitMQ and Symfony Messenger
 - Asynchronous event processing

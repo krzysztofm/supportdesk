@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Ticket, TicketStatus } from '../types/Ticket';
-import { fetchTickets, createTicket, changeTicketStatus } from '../api/tickets';
+import { fetchTickets, createTicket, changeTicketStatus, updateTicket } from '../api/tickets';
 
 export function useTickets() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -28,23 +28,32 @@ export function useTickets() {
     return () => controller.abort();
   }, []);
 
-  async function changeStatus(id: number, status: TicketStatus): Promise<boolean> {
+  async function mutateTicket(id: number, request: () => Promise<Ticket>): Promise<boolean> {
     if (loading || mutationPending.current) return false;
     mutationPending.current = true;
     setUpdatingId(id);
     setError('');
 
     try {
-      const updated = await changeTicketStatus(id, status);
+      const updated = await request();
       setTickets(prev => prev.map(ticket => ticket.id === id ? updated : ticket));
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Nie udało się zmienić statusu');
+      setError(cause instanceof Error ? cause.message : 'Nie udało się zaktualizować zgłoszenia');
       return false;
     } finally {
       mutationPending.current = false;
       setUpdatingId(null);
     }
+  }
+
+  function changeStatus(id: number, status: TicketStatus): Promise<boolean> {
+    return mutateTicket(id, () => changeTicketStatus(id, status));
+  }
+
+  function editTicket(id: number, title: string): Promise<boolean> {
+    if (!title.trim()) return Promise.resolve(false);
+    return mutateTicket(id, () => updateTicket(id, title.trim()));
   }
 
   async function addTicket(title: string): Promise<boolean> {
@@ -66,5 +75,5 @@ export function useTickets() {
     }
   }
 
-  return { tickets, loading, saving, updatingId, error, addTicket, changeStatus };
+  return { tickets, loading, saving, updatingId, error, addTicket, changeStatus, editTicket };
 }

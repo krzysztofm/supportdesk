@@ -4,7 +4,7 @@ import TicketItem from './TicketItem';
 import TicketForm from './TicketForm';
 
 export default function TicketList() {
-  const { tickets, loading, saving, updatingId, error, addTicket, changeStatus } = useTickets();
+  const { tickets, loading, saving, updatingId, error, addTicket, changeStatus, editTicket } = useTickets();
   const [title, setTitle] = useState('');
   const busy = loading || saving || updatingId !== null;
 
@@ -30,6 +30,7 @@ export default function TicketList() {
           key={ticket.id}
           {...ticket}
           disabled={busy}
+          onEdit={editTicket}
           onChangeStatus={(id, status) => void changeStatus(id, status)}
         />
       ))}

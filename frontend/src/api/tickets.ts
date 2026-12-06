@@ -30,3 +30,12 @@ export async function changeTicketStatus(id: number, status: TicketStatus): Prom
   });
   return readResponse<Ticket>(response, 'Błąd zmiany statusu zgłoszenia');
 }
+
+export async function updateTicket(id: number, title: string): Promise<Ticket> {
+  const response = await fetch(`/api/tickets/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title }),
+  });
+  return readResponse<Ticket>(response, 'Błąd edycji zgłoszenia');
+}

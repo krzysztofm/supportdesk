@@ -81,6 +81,30 @@ final class TicketController
         return new JsonResponse($this->toArray($ticket));
     }
 
+    #[Route('/api/tickets/{id}', requirements: ['id' => '\d+'], methods: ['PATCH'])]
+    public function update(
+        int $id,
+        Request $request,
+        TicketService $service,
+        TicketInput $input,
+    ): JsonResponse {
+        $ticket = $service->find($id);
+
+        if (!$ticket) {
+            return new JsonResponse(['error' => 'Nie znaleziono'], 404);
+        }
+
+        try {
+            $title = $input->title($input->parseObject($request->getContent()));
+        } catch (\InvalidArgumentException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], 400);
+        }
+
+        $service->updateTitle($ticket, $title);
+
+        return new JsonResponse($this->toArray($ticket));
+    }
+
     private function toArray(Ticket $ticket): array
     {
         return [
