@@ -3,7 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Ticket;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\TicketService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -11,10 +11,9 @@ use Symfony\Component\Routing\Attribute\Route;
 final class TicketController
 {
     #[Route('/api/tickets', methods: ['GET'])]
-    public function index(EntityManagerInterface $em): JsonResponse
+    public function index(TicketService $service): JsonResponse
     {
-        $tickets = $em->getRepository(Ticket::class)
-            ->findBy([], ['id' => 'DESC']);
+        $tickets = $service->list();
 
         return new JsonResponse(array_map(
             fn (Ticket $ticket) => $this->toArray($ticket),
@@ -25,7 +24,7 @@ final class TicketController
     #[Route('/api/tickets', methods: ['POST'])]
     public function create(
         Request $request,
-        EntityManagerInterface $em
+        TicketService $service
     ): JsonResponse {
         $data = json_decode($request->getContent(), true);
         $title = is_array($data) ? ($data['title'] ?? null) : null;
@@ -34,12 +33,7 @@ final class TicketController
             return new JsonResponse(['error' => 'Tytuł jest wymagany'], 400);
         }
 
-        $ticket = new Ticket();
-        $ticket->setTitle(trim($title));
-        $ticket->setStatus('open');
-
-        $em->persist($ticket);
-        $em->flush();
+        $ticket = $service->create(trim($title));
 
         return new JsonResponse($this->toArray($ticket), 201);
     }
@@ -47,16 +41,15 @@ final class TicketController
     #[Route('/api/tickets/{id}/close', methods: ['PATCH'])]
     public function close(
         int $id,
-        EntityManagerInterface $em
+        TicketService $service
     ): JsonResponse {
-        $ticket = $em->getRepository(Ticket::class)->find($id);
+        $ticket = $service->find($id);
 
         if (!$ticket) {
             return new JsonResponse(['error' => 'Nie znaleziono'], 404);
         }
 
-        $ticket->setStatus('closed');
-        $em->flush();
+        $service->close($ticket);
 
         return new JsonResponse($this->toArray($ticket));
     }
