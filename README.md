@@ -25,6 +25,9 @@ under active development.
 - Request cancellation using AbortController
 - Client- and server-side input validation
 - Explicit ticket lifecycle transition rules
+- JWT authentication and password hashing using Symfony Security
+- Role-based access (`ROLE_USER`, `ROLE_ADMIN`) and an admin-only user listing
+- React login, logout and session expiry handling
 
 ## Architecture
 
@@ -39,7 +42,14 @@ cp backend/.env.example backend/.env
 docker compose up -d --build
 docker compose exec app composer install
 docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction
+docker compose exec app php bin/console lexik:jwt:generate-keypair --skip-if-exists
+docker compose exec app sh -c "chmod 755 config/jwt && chown www-data:www-data config/jwt/private.pem && chmod 600 config/jwt/private.pem && chmod 644 config/jwt/public.pem"
+docker compose exec app php bin/console app:create-user user@example.test
+docker compose exec app php bin/console app:create-user admin@example.test --admin
 ```
+
+The commands prompt for passwords interactively. Use unique local passwords;
+never commit private keys, tokens or passwords.
 
 ## Local Services
 
@@ -54,11 +64,19 @@ The included credentials are for local development only.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
+| POST | /api/login | Authenticate with email and password; return JWT |
+| GET | /api/me | Current user and roles |
+| GET | /api/admin/users | List up to 100 users (admin only) |
 | GET | /api/tickets | List tickets |
 | POST | /api/tickets | Create a ticket |
 | PATCH | /api/tickets/{id}/close | Close a ticket (legacy endpoint) |
 | PATCH | /api/tickets/{id}/status | Change status (`open`, `in_progress`, `closed`) |
 | PATCH | /api/tickets/{id} | Update ticket title |
+
+Only `/api/login` and `/api/ping` are public. Use the `Authorization: Bearer <token>`
+header for all protected endpoints. Missing/invalid credentials return 401;
+insufficient roles return 403. All authenticated users share the ticket list;
+per-ticket ownership is not implemented.
 
 JSON request bodies: `{ "title": "New title" }` for create/edit and
 `{ "status": "in_progress" }` for status changes. Invalid input returns
@@ -70,11 +88,11 @@ A closed ticket must be reopened before starting work again.
 ```bash
 docker compose exec app php tests/ticket_input.php
 docker compose exec app php tests/ticket_status.php
+docker compose exec app php tests/user.php
 ```
 
 ## Roadmap
 
-- Authentication and authorization
 - RabbitMQ and Symfony Messenger
 - Asynchronous event processing
 - Retry and failure handling
@@ -83,5 +101,8 @@ docker compose exec app php tests/ticket_status.php
 
 ## Development Status
 
-Work in progress. This repository contains the initial public
-version of an existing locally developed project.
+Work in progress. Access tokens expire after one hour and are stored only in
+React memory; refreshing the page requires login again. Logout discards the
+client token, but does not revoke a previously issued token. Before production,
+use HTTPS, add login rate limiting, token revocation/refresh as needed, and
+review access policies and secret management.

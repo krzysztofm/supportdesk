@@ -1,0 +1,6 @@
+.supportdesk { font-family: system-ui, sans-serif; max-width: 760px; margin: 48px auto; padding: 24px; }
+.login-form { display: grid; gap: 12px; max-width: 360px; margin: 32px auto; text-align: left; }
+.login-form input, .login-form button, .session-header button, .admin-users button { font: inherit; padding: 8px 12px; }
+.session-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-block: 1px solid var(--border); padding: 16px 0; margin: 24px 0; }
+.admin-users { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 24px; }
+.admin-users ul { text-align: left; overflow-wrap: anywhere; }

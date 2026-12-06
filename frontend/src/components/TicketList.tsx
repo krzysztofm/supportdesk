@@ -3,8 +3,10 @@ import { useTickets } from '../hooks/useTickets';
 import TicketItem from './TicketItem';
 import TicketForm from './TicketForm';
 
-export default function TicketList() {
-  const { tickets, loading, saving, updatingId, error, addTicket, changeStatus, editTicket } = useTickets();
+type Props = { token: string; onUnauthorized: (token: string) => void };
+
+export default function TicketList({ token, onUnauthorized }: Props) {
+  const { tickets, loading, saving, updatingId, error, addTicket, changeStatus, editTicket } = useTickets(token, onUnauthorized);
   const [title, setTitle] = useState('');
   const busy = loading || saving || updatingId !== null;
 

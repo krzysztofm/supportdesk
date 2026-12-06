@@ -1,33 +1,47 @@
+import { useCallback, useState } from 'react';
 import TicketList from './components/TicketList';
-import { useEffect, useState } from 'react';
-
-type ApiResponse = { message: string };
+import LoginForm from './components/LoginForm';
+import AdminUsers from './components/AdminUsers';
+import type { Session } from './api/auth';
+import './auth.css';
 
 export default function App() {
-  const [message, setMessage] = useState('Łączenie z Symfony...');
+  const [auth, setAuth] = useState<{ session: Session | null; expired: boolean }>({ session: null, expired: false });
+  const { session, expired } = auth;
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    fetch('/api/ping', { signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json() as Promise<ApiResponse>;
-      })
-      .then(data => setMessage(data.message))
-      .catch(error => {
-        if (error.name !== 'AbortError') setMessage('API niedostępne');
-      });
-
-    return () => controller.abort();
+  const onUnauthorized = useCallback((token: string) => {
+    // Ignore late errors from a previous login.
+    setAuth(current => current.session?.token === token ? { session: null, expired: true } : current);
   }, []);
 
+  function onLogin(value: Session) {
+    setAuth({ session: value, expired: false });
+  }
+
+  function logout() {
+    setAuth({ session: null, expired: false });
+  }
+
   return (
-    <main style={{ fontFamily: 'system-ui', maxWidth: 760, margin: '60px auto', padding: 24 }}>
+    <main className="supportdesk">
       <h1>SupportDesk</h1>
       <p>React + TypeScript + Symfony</p>
-      <h2>{message}</h2>
-      <TicketList />
+      {!session ? (
+        <>
+          {expired && <p role="status">Sesja wygasła. Zaloguj się ponownie.</p>}
+          <LoginForm onLogin={onLogin} />
+        </>
+      ) : (
+        <>
+          <header className="session-header">
+            <span>{session.user.email} · {session.user.roles.includes('ROLE_ADMIN') ? 'Administrator' : 'Użytkownik'}</span>
+            <button type="button" onClick={logout}>Wyloguj</button>
+          </header>
+          <TicketList key={'tickets-' + session.token} token={session.token} onUnauthorized={onUnauthorized} />
+          {session.user.roles.includes('ROLE_ADMIN') &&
+            <AdminUsers key={'admin-' + session.token} token={session.token} onUnauthorized={onUnauthorized} />}
+        </>
+      )}
     </main>
   );
 }

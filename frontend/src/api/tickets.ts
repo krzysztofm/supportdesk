@@ -1,41 +1,24 @@
 import type { Ticket, TicketStatus } from '../types/Ticket';
+import { apiRequest } from './http';
 
-async function readResponse<T>(response: Response, fallback: string): Promise<T> {
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(typeof body?.error === 'string' ? body.error : fallback);
-  }
-  return response.json();
+export function fetchTickets(token: string, signal?: AbortSignal): Promise<Ticket[]> {
+  return apiRequest<Ticket[]>('/api/tickets', { signal }, token);
 }
 
-export async function fetchTickets(signal?: AbortSignal): Promise<Ticket[]> {
-  const response = await fetch('/api/tickets', { signal });
-  return readResponse<Ticket[]>(response, 'Błąd pobierania zgłoszeń');
+export function createTicket(token: string, title: string): Promise<Ticket> {
+  return apiRequest<Ticket>('/api/tickets', {
+    method: 'POST', body: JSON.stringify({ title }),
+  }, token);
 }
 
-export async function createTicket(title: string): Promise<Ticket> {
-  const response = await fetch('/api/tickets', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title }),
-  });
-  return readResponse<Ticket>(response, 'Błąd zapisu zgłoszenia');
+export function changeTicketStatus(token: string, id: number, status: TicketStatus): Promise<Ticket> {
+  return apiRequest<Ticket>(`/api/tickets/${id}/status`, {
+    method: 'PATCH', body: JSON.stringify({ status }),
+  }, token);
 }
 
-export async function changeTicketStatus(id: number, status: TicketStatus): Promise<Ticket> {
-  const response = await fetch(`/api/tickets/${id}/status`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status }),
-  });
-  return readResponse<Ticket>(response, 'Błąd zmiany statusu zgłoszenia');
-}
-
-export async function updateTicket(id: number, title: string): Promise<Ticket> {
-  const response = await fetch(`/api/tickets/${id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title }),
-  });
-  return readResponse<Ticket>(response, 'Błąd edycji zgłoszenia');
+export function updateTicket(token: string, id: number, title: string): Promise<Ticket> {
+  return apiRequest<Ticket>(`/api/tickets/${id}`, {
+    method: 'PATCH', body: JSON.stringify({ title }),
+  }, token);
 }
