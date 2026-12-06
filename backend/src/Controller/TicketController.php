@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Ticket;
 use App\Service\TicketService;
+use App\Service\TicketInput;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,16 +25,16 @@ final class TicketController
     #[Route('/api/tickets', methods: ['POST'])]
     public function create(
         Request $request,
-        TicketService $service
+        TicketService $service,
+        TicketInput $input,
     ): JsonResponse {
-        $data = json_decode($request->getContent(), true);
-        $title = is_array($data) ? ($data['title'] ?? null) : null;
-
-        if (!is_string($title) || trim($title) === '') {
-            return new JsonResponse(['error' => 'Tytuł jest wymagany'], 400);
+        try {
+            $title = $input->title($input->parseObject($request->getContent()));
+        } catch (\InvalidArgumentException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], 400);
         }
 
-        $ticket = $service->create(trim($title));
+        $ticket = $service->create($title);
 
         return new JsonResponse($this->toArray($ticket), 201);
     }
