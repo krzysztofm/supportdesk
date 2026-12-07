@@ -1,8 +1,15 @@
 framework:
     messenger:
+        failure_transport: failed
+
         transports:
             async:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 3
+                    delay: 1000
+                    multiplier: 2
+                    jitter: 0
                 options:
                     exchange:
                         name: supportdesk.events
@@ -13,11 +20,25 @@ framework:
                             binding_keys:
                                 - ticket.event
 
+            failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    exchange:
+                        name: supportdesk.failed
+                        type: direct
+                        default_publish_routing_key: ticket.failed
+                    queues:
+                        supportdesk.failed_ticket_events:
+                            binding_keys:
+                                - ticket.failed
+
         routing:
             App\Message\TicketEvent: async
+            App\Message\FailureProbe: async
 
 when@test:
     framework:
         messenger:
             transports:
                 async: 'in-memory://'
+                failed: 'in-memory://'

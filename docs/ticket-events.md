@@ -39,8 +39,9 @@ docker compose exec app php bin/console debug:messenger
 docker compose exec app php bin/console messenger:setup-transports async
 ```
 
-With no worker running, create a ticket in the authenticated UI, change its
-title, and change its status. Inspect the queue:
+For a manual queue test, stop the automatic worker with `docker compose stop worker`.
+Create a ticket in the authenticated UI, change its title, and change its status.
+Inspect the queue:
 
 ```bash
 docker compose exec rabbitmq rabbitmqctl list_queues -p supportdesk name messages_ready messages_unacknowledged
@@ -54,7 +55,8 @@ docker compose exec app php bin/console messenger:consume async -vv --time-limit
 
 The worker should receive and handle the messages. After the worker finishes,
 inspect the queue again. The ready and unacknowledged message counts should
-return to zero if processing succeeds.
+return to zero if processing succeeds. Restore the automatic worker with
+`docker compose start worker`.
 
 ## Current limitations
 
@@ -62,6 +64,7 @@ Database persistence and RabbitMQ publication are separate operations. If the
 broker becomes unavailable after the database flush, the database change can
 succeed while publication fails. A transactional outbox with an idempotent
 consumer is a possible production improvement. The current handler logs events
-only. Dedicated failure transport, a continuously running worker and n8n
-integration are subsequent steps. RabbitMQ's delivery model can redeliver a
+only. The dedicated failure transport and continuously running worker are described in
+[Retry and failure handling](messenger-reliability.md). The n8n integration is a
+subsequent step. RabbitMQ's delivery model can redeliver a
 message, so future side effects must use the event ID for deduplication.
