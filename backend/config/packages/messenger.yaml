@@ -13,6 +13,9 @@ framework:
                             binding_keys:
                                 - ticket.event
 
+        routing:
+            App\Message\TicketEvent: async
+
 when@test:
     framework:
         messenger:
