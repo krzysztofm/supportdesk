@@ -1,0 +1,20 @@
+framework:
+    messenger:
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    exchange:
+                        name: supportdesk.events
+                        type: direct
+                        default_publish_routing_key: ticket.event
+                    queues:
+                        supportdesk.ticket_events:
+                            binding_keys:
+                                - ticket.event
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                async: 'in-memory://'

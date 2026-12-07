@@ -9,6 +9,7 @@ services:
     environment:
       APP_ENV: dev
       DATABASE_URL: "mysql://support:support@db:3306/supportdesk?serverVersion=8.4.0&charset=utf8mb4"
+      MESSENGER_TRANSPORT_DSN: "${MESSENGER_TRANSPORT_DSN:-amqp://supportdesk:supportdesk_local@rabbitmq:5672/supportdesk/supportdesk.events}"
     depends_on:
       db:
         condition: service_healthy
