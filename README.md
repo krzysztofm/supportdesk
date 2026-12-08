@@ -60,6 +60,25 @@ never commit private keys, tokens or passwords.
 
 The included credentials are for local development only.
 
+### Service startup and troubleshooting
+
+Docker Compose waits for PHP-FPM to accept connections before starting Nginx.
+Nginx resolves the `app` service through Docker DNS at request time, so it can
+recover when the PHP container starts later or is recreated. A request may
+still return 502 while PHP-FPM is unavailable.
+
+```bash
+docker compose up -d
+docker compose ps
+curl -fsS http://localhost:8081/api/ping
+```
+
+If the API remains unavailable, inspect the service logs:
+
+```bash
+docker compose logs --tail=50 app nginx
+```
+
 ## API Endpoints
 
 | Method | Endpoint | Description |
