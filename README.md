@@ -51,6 +51,32 @@ docker compose exec app php bin/console app:create-user admin@example.test --adm
 The commands prompt for passwords interactively. Use unique local passwords;
 never commit private keys, tokens or passwords.
 
+## Demo data (local development only)
+
+After migrations, populate a local database with nine example tickets across
+three accounts (`admin@example.test`, `user@example.test`, `anna@example.test`):
+
+```bash
+docker compose exec app php bin/console app:seed-demo
+```
+
+Missing accounts are created with interactively entered passwords. Existing
+accounts retain their passwords and roles; unexpected roles cause the command
+to abort. Re-running the command skips tickets with the same owner and title.
+Fixtures are inserted directly without dispatching ticket events.
+
+To prepare a clean local demonstration database after testing:
+
+```bash
+docker compose exec app php bin/console app:seed-demo --reset
+```
+
+**Warning:** after explicit interactive confirmation, `--reset` deletes ALL
+existing tickets and generated `admin-test-<hex>@example.test` accounts before
+seeding. Other user accounts are preserved. Use only on disposable local data;
+back up anything you need first. The command is available only in the dev
+environment and is never executed automatically at startup.
+
 ## Local Services
 
 - Frontend: http://localhost:5174
