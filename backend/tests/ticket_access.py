@@ -53,6 +53,11 @@ def main():
     admin, admin_email = login(admin_email, getpass.getpass(f'{admin_email} password: '), True)
     prefix = f'Access test {uuid4().hex[:8]}'
     request('GET', '/api/tickets', 401)
+    request('GET', '/api/tickets', 401, 'invalid-token')
+    request('POST', '/api/tickets', 401, data={'title': 'Unauthorized ticket'})
+    for invalid_title in (None, '', '   ', 'x' * 256, 123):
+        request('POST', '/api/tickets', 400, user, {'title': invalid_title})
+    request('POST', '/api/tickets', 400, user, [])
     own = request('POST', '/api/tickets', 201, user, {'title': prefix + ' user', 'ownerEmail': admin_email})
     other = request('POST', '/api/tickets', 201, admin, {'title': prefix + ' admin'})
     check(own['ownerEmail'] == user_email, 'Owner must come from authentication, not input')
@@ -64,13 +69,16 @@ def main():
     admin_ids = {ticket['id'] for ticket in request('GET', '/api/tickets', 200, admin)}
     check({own['id'], other['id']} <= admin_ids, 'Admin cannot list both tickets')
     request('PATCH', other_path, 404, user, {'title': 'Unauthorized change'})
+    request('PATCH', own_path, 400, user, {'title': ''})
     request('PATCH', own_path, 200, user, {'title': prefix + ' edited'})
+    request('PATCH', own_path + '/status', 400, admin, {'status': 'invalid'})
     for path in (own_path, other_path):
         request('PATCH', path + '/status', 403, user, {'status': 'in_progress'})
         request('PATCH', path + '/close', 403, user)
     request('PATCH', own_path + '/status', 200, admin, {'status': 'in_progress'})
     request('PATCH', own_path, 403, user, {'title': 'Unauthorized change'})
     request('PATCH', own_path + '/close', 200, admin)
+    request('PATCH', own_path + '/status', 409, admin, {'status': 'in_progress'})
     request('PATCH', own_path, 403, user, {'title': 'Unauthorized change'})
     request('PATCH', own_path, 200, admin, {'title': prefix + ' resolved'})
     request('PATCH', own_path + '/status', 200, admin, {'status': 'open'})

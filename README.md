@@ -138,27 +138,48 @@ JSON request bodies: `{ "title": "New title" }` for create/edit and
 400, missing tickets 404, and disallowed status transitions 409.
 A closed ticket must be reopened before starting work again.
 
-## Lightweight backend checks
+## Tests
+
+With the local Docker environment running, execute the PHP syntax checks,
+backend tests, ESLint and production frontend build in one command:
 
 ```bash
-docker compose exec app php tests/ticket_input.php
-docker compose exec app php tests/ticket_status.php
-docker compose exec app php tests/user.php
-docker compose exec app php tests/user_input.php
+bash scripts/check.sh
 ```
 
-To verify access control against a running local instance (requires existing demo
-user and admin accounts; creates two test tickets):
+To additionally check HTTP authentication, authorization, ticket validation,
+status transitions and admin user management against the running API:
 
 ```bash
-python3 backend/tests/ticket_access.py
+bash scripts/check.sh --api
 ```
 
-Admin management API checks (creates one uniquely named test account):
+The API tests prompt for the passwords of `user@example.test` and
+`admin@example.test` (once per suite). They create two uniquely named tickets
+and one test account; they do not delete existing data or change existing
+accounts. For a clean disposable demo database, use the explicitly confirmed
+`app:seed-demo --reset` command described above after testing.
+
+The backend checks can also run independently after Composer installation:
 
 ```bash
-python3 -B backend/tests/admin_users.py
+cd backend
+php tests/run.php
 ```
+
+### RabbitMQ integration check
+
+After the API tests, inspect successful ticket event handling and the queues:
+
+```bash
+docker compose logs --tail=80 worker
+docker compose exec rabbitmq rabbitmqctl list_queues -p supportdesk name messages_ready messages_unacknowledged
+```
+
+The main queue should drain when no messages are being published. For a
+separate intentional retry/failure test, follow
+[Messenger retry and failure handling](docs/messenger-reliability.md).
+The failure probe leaves one message in the failure queue by design.
 
 ## Roadmap
 
