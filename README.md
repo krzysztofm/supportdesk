@@ -181,6 +181,30 @@ separate intentional retry/failure test, follow
 [Messenger retry and failure handling](docs/messenger-reliability.md).
 The failure probe leaves one message in the failure queue by design.
 
+## Continuous integration (GitLab CI)
+
+The root `.gitlab-ci.yml` defines two parallel jobs that run automatically on
+pushes to GitLab:
+
+- **Backend:** validate Docker Compose, build the existing PHP 8.4 image,
+  install locked Composer dependencies, check platform requirements and PHP
+  syntax, and execute `backend/tests/run.php`.
+- **Frontend:** install locked npm dependencies with `npm ci`, run ESLint,
+  type-check and build React. The compiled `frontend/dist/` is retained as
+  a pipeline artifact for one week.
+
+The backend job uses Docker-in-Docker with TLS. It requires a Docker-enabled
+GitLab runner with privileged service support and a shared `/certs/client`
+volume (as on GitLab.com hosted Linux Docker runners). No application secrets
+or JWT keys are required for these checks. Composer scripts are skipped because
+these isolated tests do not boot the application.
+
+See **Build > Pipelines** in GitLab for job status and logs. A failed command
+fails its job. Database-backed API checks and RabbitMQ integration checks are
+run separately in the local Docker environment using the instructions above.
+This pipeline implements continuous integration only; it does not deploy to a
+production server.
+
 ## Roadmap
 
 - RabbitMQ and Symfony Messenger
