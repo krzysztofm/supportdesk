@@ -65,6 +65,5 @@ broker becomes unavailable after the database flush, the database change can
 succeed while publication fails. A transactional outbox with an idempotent
 consumer is a possible production improvement. The current handler logs events
 only. The dedicated failure transport and continuously running worker are described in
-[Retry and failure handling](messenger-reliability.md). The n8n integration is a
-subsequent step. RabbitMQ's delivery model can redeliver a
+[Retry and failure handling](messenger-reliability.md). An external n8n integration was deferred and is outside the final MVP scope. RabbitMQ's delivery model can redeliver a
 message, so future side effects must use the event ID for deduplication.

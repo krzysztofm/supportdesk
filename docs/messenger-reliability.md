@@ -73,8 +73,8 @@ The diagnostic probe always fails and should not be replayed as a real event.
 
 ## Limitations
 
-The handler currently logs ticket events; a failed external integration will be
-covered in the n8n step. Database changes and event publishing still have a
+The handler currently logs ticket events; external integration (including n8n)
+is outside the final MVP scope. Database changes and event publishing still have a
 transactional gap. Monitoring, alerting and a controlled replay strategy are
 production follow-ups. For production, use a deployment-managed worker,
 credentials outside the repository, and retry jitter to avoid synchronized retries.
