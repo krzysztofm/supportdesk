@@ -26,7 +26,7 @@ under active development.
 - Client- and server-side input validation
 - Explicit ticket lifecycle transition rules
 - JWT authentication and password hashing using Symfony Security
-- Role-based access (`ROLE_USER`, `ROLE_ADMIN`) and an admin-only user listing
+- Role-based access (`ROLE_USER`, `ROLE_ADMIN`) and admin-only user management (list, create, change role and password)
 - React login, logout and session expiry handling
 
 ## Architecture
@@ -66,7 +66,9 @@ The included credentials are for local development only.
 |--------|----------|-------------|
 | POST | /api/login | Authenticate with email and password; return JWT |
 | GET | /api/me | Current user and roles |
-| GET | /api/admin/users | List up to 100 users (admin only) |
+| GET | /api/admin/users | List users (admin only) |
+| POST | /api/admin/users | Create a user (admin only) |
+| PATCH | /api/admin/users/{id} | Change role or password (admin only) |
 | GET | /api/tickets | List tickets |
 | POST | /api/tickets | Create a ticket |
 | PATCH | /api/tickets/{id}/close | Close a ticket (legacy endpoint) |
@@ -80,6 +82,12 @@ can see all tickets, edit them and change their status. Existing tickets without
 an owner remain visible to administrators only. Cross-owner edits return 404;
 status changes by regular users and edits of their non-open tickets return 403.
 
+User creation requires `email`, `role` (`ROLE_USER` or `ROLE_ADMIN`) and
+`password` (12–72 bytes). Updates require `role` and accept an optional new
+`password`. Email is immutable because it is the authentication identifier.
+Admins cannot demote their own account. Duplicate emails return 409. Passwords
+are hashed and never returned.
+
 JSON request bodies: `{ "title": "New title" }` for create/edit and
 `{ "status": "in_progress" }` for status changes. Invalid input returns
 400, missing tickets 404, and disallowed status transitions 409.
@@ -91,6 +99,7 @@ A closed ticket must be reopened before starting work again.
 docker compose exec app php tests/ticket_input.php
 docker compose exec app php tests/ticket_status.php
 docker compose exec app php tests/user.php
+docker compose exec app php tests/user_input.php
 ```
 
 To verify access control against a running local instance (requires existing demo
@@ -98,6 +107,12 @@ user and admin accounts; creates two test tickets):
 
 ```bash
 python3 backend/tests/ticket_access.py
+```
+
+Admin management API checks (creates one uniquely named test account):
+
+```bash
+python3 -B backend/tests/admin_users.py
 ```
 
 ## Roadmap

@@ -15,3 +15,19 @@ export async function login(email: string, password: string): Promise<Session> {
 export function fetchUsers(token: string): Promise<User[]> {
   return apiRequest<User[]>('/api/admin/users', {}, token);
 }
+
+export type UserRole = 'ROLE_USER' | 'ROLE_ADMIN';
+
+export function createUser(token: string, email: string, password: string, role: UserRole): Promise<User> {
+  return apiRequest<User>('/api/admin/users', {
+    method: 'POST',
+    body: JSON.stringify({ email, password, role }),
+  }, token);
+}
+
+export function updateUser(token: string, id: number, role: UserRole, password?: string): Promise<User> {
+  return apiRequest<User>(`/api/admin/users/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ role, password }),
+  }, token);
+}

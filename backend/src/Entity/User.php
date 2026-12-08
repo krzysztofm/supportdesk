@@ -29,10 +29,25 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->email = strtolower(trim($email));
     }
 
-    public function getId(): ?int { return $this->id; }
-    public function getEmail(): string { return $this->email; }
-    public function getUserIdentifier(): string { return $this->email; }
-    public function getPassword(): string { return $this->password; }
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getEmail(): string
+    {
+        return $this->email;
+    }
+
+    public function getUserIdentifier(): string
+    {
+        return $this->email;
+    }
+
+    public function getPassword(): string
+    {
+        return $this->password;
+    }
 
     public function setPassword(string $hashedPassword): void
     {
@@ -46,9 +61,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function grantAdminRole(): void
     {
-        $this->roles = ['ROLE_ADMIN'];
+        $this->setAdmin(true);
+    }
+
+    public function setAdmin(bool $admin): void
+    {
+        $this->roles = $admin ? ['ROLE_ADMIN'] : [];
     }
 
     #[\Deprecated]
-    public function eraseCredentials(): void {}
+    public function eraseCredentials(): void
+    {
+    }
 }

@@ -39,7 +39,7 @@ export default function App() {
           </header>
           <TicketList key={'tickets-' + session.token} token={session.token} isAdmin={session.user.roles.includes('ROLE_ADMIN')} onUnauthorized={onUnauthorized} />
           {session.user.roles.includes('ROLE_ADMIN') &&
-            <AdminUsers key={'admin-' + session.token} token={session.token} onUnauthorized={onUnauthorized} />}
+            <AdminUsers key={'admin-' + session.token} token={session.token} currentUserId={session.user.id} onUnauthorized={onUnauthorized} />}
         </>
       )}
     </main>

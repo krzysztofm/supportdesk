@@ -28,3 +28,7 @@ Thumbs.db
 *.log
 *.swp
 *.tmp
+
+# Python API test cache
+__pycache__/
+*.pyc
