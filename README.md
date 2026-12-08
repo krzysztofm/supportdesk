@@ -75,8 +75,10 @@ The included credentials are for local development only.
 
 Only `/api/login` and `/api/ping` are public. Use the `Authorization: Bearer <token>`
 header for all protected endpoints. Missing/invalid credentials return 401;
-insufficient roles return 403. All authenticated users share the ticket list;
-per-ticket ownership is not implemented.
+insufficient roles return 403. Users can list their own tickets and edit their own open tickets. Administrators
+can see all tickets, edit them and change their status. Existing tickets without
+an owner remain visible to administrators only. Cross-owner edits return 404;
+status changes by regular users and edits of their non-open tickets return 403.
 
 JSON request bodies: `{ "title": "New title" }` for create/edit and
 `{ "status": "in_progress" }` for status changes. Invalid input returns
@@ -89,6 +91,13 @@ A closed ticket must be reopened before starting work again.
 docker compose exec app php tests/ticket_input.php
 docker compose exec app php tests/ticket_status.php
 docker compose exec app php tests/user.php
+```
+
+To verify access control against a running local instance (requires existing demo
+user and admin accounts; creates two test tickets):
+
+```bash
+python3 backend/tests/ticket_access.py
 ```
 
 ## Roadmap

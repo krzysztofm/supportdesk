@@ -37,7 +37,7 @@ export default function App() {
             <span>{session.user.email} · {session.user.roles.includes('ROLE_ADMIN') ? 'Administrator' : 'Użytkownik'}</span>
             <button type="button" onClick={logout}>Wyloguj</button>
           </header>
-          <TicketList key={'tickets-' + session.token} token={session.token} onUnauthorized={onUnauthorized} />
+          <TicketList key={'tickets-' + session.token} token={session.token} isAdmin={session.user.roles.includes('ROLE_ADMIN')} onUnauthorized={onUnauthorized} />
           {session.user.roles.includes('ROLE_ADMIN') &&
             <AdminUsers key={'admin-' + session.token} token={session.token} onUnauthorized={onUnauthorized} />}
         </>

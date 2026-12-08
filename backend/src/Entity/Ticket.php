@@ -19,6 +19,22 @@ class Ticket
     #[ORM\Column(type: 'string', length: 20, enumType: TicketStatus::class)]
     private TicketStatus $status = TicketStatus::Open;
 
+    // Legacy tickets have no known owner and are visible only to administrators.
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'RESTRICT')]
+    private ?User $owner = null;
+
+    public function getOwner(): ?User
+    {
+        return $this->owner;
+    }
+
+    public function assignOwner(User $owner): static
+    {
+        $this->owner = $owner;
+        return $this;
+    }
+
     public function getId(): ?int
     {
         return $this->id;

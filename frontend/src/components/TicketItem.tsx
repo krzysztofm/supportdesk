@@ -3,6 +3,7 @@ import type { Ticket, TicketStatus } from '../types/Ticket';
 
 type TicketItemProps = Ticket & {
   disabled: boolean;
+  isAdmin: boolean;
   onEdit: (id: number, title: string) => Promise<boolean>;
   onChangeStatus: (id: number, status: TicketStatus) => void;
 };
@@ -19,17 +20,18 @@ const labels: Record<TicketStatus, string> = {
   closed: 'Zamknij',
 };
 
-export default function TicketItem({ id, title, status, disabled, onEdit, onChangeStatus }: TicketItemProps) {
+export default function TicketItem({ id, title, status, ownerEmail, disabled, isAdmin, onEdit, onChangeStatus }: TicketItemProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
+  const canEdit = isAdmin || status === 'open';
 
   async function save() {
-    if (!disabled && draft.trim() && await onEdit(id, draft)) {
+    if (canEdit && !disabled && draft.trim() && await onEdit(id, draft)) {
       setEditing(false);
     }
   }
 
-  if (editing) {
+  if (editing && canEdit) {
     return (
       <form onSubmit={event => {
         event.preventDefault();
@@ -53,11 +55,12 @@ export default function TicketItem({ id, title, status, disabled, onEdit, onChan
     <div>
       <strong>{title}</strong>
       {' — '}{status}
-      <button type="button" disabled={disabled} onClick={() => {
+      {isAdmin && <span> · {ownerEmail ?? 'Bez przypisanego autora'}</span>}
+      {canEdit && <button type="button" disabled={disabled} onClick={() => {
         setDraft(title);
         setEditing(true);
-      }}>Edytuj</button>
-      {transitions[status].map(next => (
+      }}>Edytuj</button>}
+      {isAdmin && transitions[status].map(next => (
         <button key={next} type="button" disabled={disabled} onClick={() => onChangeStatus(id, next)}>
           {labels[next]}
         </button>

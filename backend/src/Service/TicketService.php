@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Ticket;
 use App\Entity\TicketStatus;
+use App\Entity\User;
 use App\Message\TicketEvent;
 use App\Repository\TicketRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -19,20 +20,25 @@ final class TicketService
     }
 
     /** @return Ticket[] */
-    public function list(): array
+    public function list(User $actor): array
     {
-        return $this->repository->findBy([], ['id' => 'DESC']);
+        return $this->repository->findBy($this->visibleCriteria($actor), ['id' => 'DESC']);
     }
 
-    public function find(int $id): ?Ticket
+    public function find(int $id, User $actor): ?Ticket
     {
-        return $this->repository->find($id);
+        return $this->repository->findOneBy(['id' => $id] + $this->visibleCriteria($actor));
     }
 
-    public function create(string $title): Ticket
+    private function visibleCriteria(User $actor): array
+    {
+        return in_array('ROLE_ADMIN', $actor->getRoles(), true) ? [] : ['owner' => $actor];
+    }
+
+    public function create(string $title, User $actor): Ticket
     {
         $ticket = new Ticket();
-        $ticket->setTitle($title);
+        $ticket->setTitle($title)->assignOwner($actor);
 
         $this->em->persist($ticket);
         $this->em->flush();
