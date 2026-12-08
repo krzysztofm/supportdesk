@@ -12,8 +12,8 @@ export async function login(email: string, password: string): Promise<Session> {
   return { token, user };
 }
 
-export function fetchUsers(token: string): Promise<User[]> {
-  return apiRequest<User[]>('/api/admin/users', {}, token);
+export function fetchUsers(token: string, signal?: AbortSignal): Promise<User[]> {
+  return apiRequest<User[]>('/api/admin/users', { signal }, token);
 }
 
 export type UserRole = 'ROLE_USER' | 'ROLE_ADMIN';

@@ -14,10 +14,16 @@ const transitions: Record<TicketStatus, TicketStatus[]> = {
   closed: ['open'],
 };
 
-const labels: Record<TicketStatus, string> = {
+const actionLabels: Record<TicketStatus, string> = {
   open: 'Otwórz ponownie',
   in_progress: 'Rozpocznij',
   closed: 'Zamknij',
+};
+
+const statusLabels: Record<TicketStatus, string> = {
+  open: 'Otwarte',
+  in_progress: 'W realizacji',
+  closed: 'Zamknięte',
 };
 
 export default function TicketItem({ id, title, status, ownerEmail, disabled, isAdmin, onEdit, onChangeStatus }: TicketItemProps) {
@@ -31,40 +37,39 @@ export default function TicketItem({ id, title, status, ownerEmail, disabled, is
     }
   }
 
-  if (editing && canEdit) {
-    return (
-      <form onSubmit={event => {
-        event.preventDefault();
-        void save();
-      }}>
-        <input
-          aria-label="Tytuł zgłoszenia"
-          value={draft}
-          maxLength={255}
-          required
-          disabled={disabled}
-          onChange={event => setDraft(event.target.value)}
-        />
-        <button type="submit" disabled={disabled || !draft.trim()}>Zapisz</button>
-        <button type="button" disabled={disabled} onClick={() => setEditing(false)}>Anuluj</button>
-      </form>
-    );
-  }
-
   return (
-    <div>
-      <strong>{title}</strong>
-      {' — '}{status}
-      {isAdmin && <span> · {ownerEmail ?? 'Bez przypisanego autora'}</span>}
-      {canEdit && <button type="button" disabled={disabled} onClick={() => {
-        setDraft(title);
-        setEditing(true);
-      }}>Edytuj</button>}
-      {isAdmin && transitions[status].map(next => (
-        <button key={next} type="button" disabled={disabled} onClick={() => onChangeStatus(id, next)}>
-          {labels[next]}
-        </button>
-      ))}
-    </div>
+    <tr>
+      <td className="id-cell">#{id}</td>
+      <td className="title-cell">
+        {editing && canEdit ? (
+          <form id={`edit-ticket-${id}`} className="inline-edit" onSubmit={event => {
+            event.preventDefault();
+            void save();
+          }}>
+            <input aria-label={`Tytuł zgłoszenia #${id}`} value={draft} maxLength={255} required disabled={disabled} onChange={event => setDraft(event.target.value)} />
+            <div className="row-actions">
+              <button className="button primary small" type="submit" disabled={disabled || !draft.trim()}>Zapisz</button>
+              <button className="button small" type="button" disabled={disabled} onClick={() => setEditing(false)}>Anuluj</button>
+            </div>
+          </form>
+        ) : <strong>{title}</strong>}
+      </td>
+      {isAdmin && <td className="owner-cell">{ownerEmail ?? 'Bez przypisanego autora'}</td>}
+      <td><span className={`status-pill status-${status}`}>{statusLabels[status]}</span></td>
+      <td>
+        {editing && canEdit ? <span className="muted">Edycja</span> : (
+          <div className="row-actions">
+            {canEdit && <button className="button small" type="button" disabled={disabled} onClick={() => {
+              setDraft(title);
+              setEditing(true);
+            }}>Edytuj</button>}
+            {isAdmin && transitions[status].map(next => (
+              <button key={next} className="button small" type="button" disabled={disabled} onClick={() => onChangeStatus(id, next)}>{actionLabels[next]}</button>
+            ))}
+            {!canEdit && <span className="muted">—</span>}
+          </div>
+        )}
+      </td>
+    </tr>
   );
 }

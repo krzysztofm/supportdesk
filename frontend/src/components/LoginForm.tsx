@@ -26,15 +26,16 @@ export default function LoginForm({ onLogin }: { onLogin: (session: Session) => 
 
   return (
     <form className="login-form" onSubmit={submit}>
-      <h2>Logowanie</h2>
+      <h2>Zaloguj się</h2>
+      <p className="muted">Wprowadź dane swojego konta.</p>
       <label htmlFor="login-email">E-mail</label>
       <input id="login-email" type="email" autoComplete="username" required value={email}
         onChange={event => setEmail(event.target.value)} disabled={pending} />
       <label htmlFor="login-password">Hasło</label>
       <input id="login-password" type="password" autoComplete="current-password" required value={password}
         onChange={event => setPassword(event.target.value)} disabled={pending} />
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={pending}>{pending ? 'Logowanie...' : 'Zaloguj'}</button>
+      {error && <p className="message message-error" role="alert">{error}</p>}
+      <button className="button primary" type="submit" disabled={pending}>{pending ? 'Logowanie...' : 'Zaloguj'}</button>
     </form>
   );
 }
